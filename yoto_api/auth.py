@@ -153,6 +153,10 @@ class Auth:
             raise YotoAPIError(f"Refresh token request failed: {err}") from err
         if body.get("error"):
             raise AuthenticationError("Refresh token invalid")
+        # RFC 6749 section 6: the server MAY issue a new refresh token. Public
+        # clients without rotation get none, so keep the one we already have.
+        if not body.get("refresh_token") and token.refresh_token:
+            body = {**body, "refresh_token": token.refresh_token}
         return _build_token(body, scope=token.scope)
 
     # ─── Internals ────────────────────────────────────────────────
